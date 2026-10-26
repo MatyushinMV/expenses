@@ -1,0 +1,102 @@
+package repository
+
+import (
+	"database/sql"
+	"time"
+
+	"expenses/internal/models"
+)
+
+type ExpenseRepo struct {
+	db *sql.DB
+}
+
+func NewExpenseRepo(db *sql.DB) *ExpenseRepo {
+	return &ExpenseRepo{db: db}
+}
+
+type ExpenseFilter struct {
+	CategoryID int
+	From, To   time.Time
+}
+
+func (r *ExpenseRepo) Create(e models.Expense) (int64, error) {
+	res, err := r.db.Exec(
+		`INSERT INTO expenses(amount, description, date, category_id) VALUES(?, ?, ?, ?)`,
+		e.Amount, e.Description, e.Date.Format("2006-01-02"), e.CategoryID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+func (r *ExpenseRepo) GetAll(f ExpenseFilter) ([]models.Expense, error) {
+	query := `
+		SELECT e.id, e.amount, e.description, e.date, 
+		       COALESCE(e.category_id, 0), COALESCE(c.name, 'Без категории')
+		FROM expenses e
+		LEFT JOIN categories c ON c.id = e.category_id
+		WHERE 1=1`
+	args := []any{}
+
+	if f.CategoryID > 0 {
+		query += " AND e.category_id = ?"
+		args = append(args, f.CategoryID)
+	}
+	if !f.From.IsZero() {
+		query += " AND e.date >= ?"
+		args = append(args, f.From.Format("2006-01-02"))
+	}
+	if !f.To.IsZero() {
+		query += " AND e.date <= ?"
+		args = append(args, f.To.Format("2006-01-02"))
+	}
+
+	query += " ORDER BY e.date DESC"
+
+	rows, err := r.db.Query(query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []models.Expense
+	for rows.Next() {
+		var e models.Expense
+		var dateStr string
+		if err := rows.Scan(&e.ID, &e.Amount, &e.Description, &dateStr, &e.CategoryID, &e.CategoryName); err != nil {
+			return nil, err
+		}
+		e.Date, _ = time.Parse("2006-01-02", dateStr)
+		out = append(out, e)
+	}
+	return out, rows.Err()
+}
+
+func (r *ExpenseRepo) GetByID(id int) (models.Expense, error) {
+	var e models.Expense
+	var dateStr string
+	err := r.db.QueryRow(
+		`SELECT id, amount, description, date, COALESCE(category_id, 0) 
+		 FROM expenses WHERE id = ?`, id,
+	).Scan(&e.ID, &e.Amount, &e.Description, &dateStr, &e.CategoryID)
+	if err != nil {
+		return e, err
+	}
+	e.Date, _ = time.Parse("2006-01-02", dateStr)
+	return e, nil
+}
+
+func (r *ExpenseRepo) Update(e models.Expense) error {
+	_, err := r.db.Exec(
+		`UPDATE expenses SET amount = ?, description = ?, date = ?, category_id = ? WHERE id = ?`,
+		e.Amount, e.Description, e.Date.Format("2006-01-02"), e.CategoryID, e.ID,
+	)
+	return err
+}
+
+func (r *ExpenseRepo) Delete(id int) error {
+	_, err := r.db.Exec(`DELETE FROM expenses WHERE id = ?`, id)
+	return err
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Учёт трат</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/expenses">Список трат</a>
+      <a href="/expenses/new">Добавить</a>
+    </nav>
+  </header>
+  <main>
+    <h1>Мои траты</h1>
+
+    {{if .Expenses}}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Сумма</th>
+          <th>Описание</th>
+          <th>Дата</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Expenses}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{printf "%.2f" .Amount}}</td>
+          <td>{{.Description}}</td>
+          <td>{{.Date.Format "2006-01-02"}}</td>
+          <td>
+            <a href="/expenses/edit?id={{.ID}}">✎</a>
+            <form method="POST" action="/expenses/delete" style="display:inline"
+                  onsubmit="return confirm('Удалить трату?')">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button type="submit" title="Удалить">✕</button>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <p>Пока трат нет. <a href="/expenses/new">Добавить первую</a>.</p>
+    {{end}}
+  </main>
+</body>
+</html>
