@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Учёт трат</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/expenses">Список трат</a>
+      <a href="/expenses/new">Добавить</a>
+      <a href="/stats">Статистика</a> <!-- ДОБАВЬ ЭТУ СТРОКУ -->
+      <form method="POST" action="/logout" style="display:inline">
+        <button type="submit" style="background:none;border:none;padding:0;color:#0645ad;cursor:pointer;text-decoration:underline;font:inherit">Выйти</button>
+      </form>
+    </nav>
+  </header>
+  <main>
+    <h1>Мои траты</h1>
+
+    <form method="GET" action="/expenses" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 20px; display: flex; gap: 10px; align-items: flex-end;">
+      <div>
+        <label for="category">Категория:</label><br>
+        <select name="category" id="category">
+          <option value="">Все</option>
+          {{range .Categories}}
+            <option value="{{.ID}}" {{if eq .ID $.Filter.CategoryID}}selected{{end}}>{{.Name}}</option>
+          {{end}}
+        </select>
+      </div>
+      <div>
+        <label for="from">От:</label><br>
+        <input type="date" name="from" id="from" value="{{if not .Filter.From.IsZero}}{{.Filter.From.Format "2006-01-02"}}{{end}}">
+      </div>
+      <div>
+        <label for="to">До:</label><br>
+        <input type="date" name="to" id="to" value="{{if not .Filter.To.IsZero}}{{.Filter.To.Format "2006-01-02"}}{{end}}">
+      </div>
+      <button type="submit">Фильтровать</button>
+      <a href="/expenses" style="text-decoration: none; color: inherit; padding: 5px;">Сбросить</a>
+    </form>
+
+    {{if .Expenses}}
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Сумма</th>
+          <th>Категория</th>
+          <th>Описание</th>
+          <th>Дата</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{range .Expenses}}
+        <tr>
+          <td>{{.ID}}</td>
+          <td>{{printf "%.2f" .Amount}}</td>
+          <td>{{.CategoryName}}</td>
+          <td>{{.Description}}</td>
+          <td>{{.Date.Format "2006-01-02"}}</td>
+          <td>
+            <a href="/expenses/edit?id={{.ID}}">✎</a>
+            <form method="POST" action="/expenses/delete" style="display:inline"
+                  onsubmit="return confirm('Удалить трату?')">
+              <input type="hidden" name="id" value="{{.ID}}">
+              <button type="submit" title="Удалить">✕</button>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+    {{else}}
+    <p>Пока трат нет. <a href="/expenses/new">Добавить первую</a>.</p>
+    {{end}}
+  </main>
+</body>
+</html>
