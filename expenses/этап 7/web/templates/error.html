@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>{{.Title}} — Учёт трат</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="/expenses">Список трат</a>
+    </nav>
+  </header>
+  <main>
+    <h1>{{.Code}} — {{.Title}}</h1>
+    <p>{{.Message}}</p>
+    <p><a href="/expenses">Вернуться на главную</a></p>
+  </main>
+</body>
+</html>
